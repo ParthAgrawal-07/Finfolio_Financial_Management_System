@@ -2,7 +2,7 @@
  * MarketsPage — Live market overview with price ticker, sector heatmap,
  * and stock screener table.
  */
-import { useMarketData, formatCurrency } from "../../hooks/useMockData";
+import { useMarketData } from "../../hooks/useMockData";
 import { TrendingUp, TrendingDown, Activity } from "lucide-react";
 import { clsx } from "clsx";
 

@@ -44,7 +44,7 @@ export default function App() {
         <Header onRefresh={handleRefresh} loading={isRefreshing} user={user} />
 
         <div className="flex-1 p-6 overflow-auto" style={{ paddingTop: "calc(var(--header-height) + 24px)" }}>
-          {activeNav === "dashboard"    && <Dashboard      refreshKey={refreshKey} />}
+          {activeNav === "dashboard"    && <Dashboard key={refreshKey} />}
           {activeNav === "portfolio"   && <PortfolioPage   userId={DEMO_USER_ID} />}
           {activeNav === "analytics"   && <AnalyticsPage />}
           {activeNav === "transactions"&& <TransactionsPage userId={DEMO_USER_ID} />}

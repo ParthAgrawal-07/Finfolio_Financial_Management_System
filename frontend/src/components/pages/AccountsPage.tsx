@@ -10,10 +10,6 @@ const ACCOUNT_ICONS: Record<string, string> = {
   Trading: "💹", Savings: "🏦", Retirement: "🔒", NRI: "🌍",
 };
 
-const ACCOUNT_COLORS: Record<string, string> = {
-  Trading: "brand", Savings: "accent-cyan", Retirement: "accent-green", NRI: "accent-amber",
-};
-
 export function AccountsPage({ userId }: { userId: string }) {
   const { data: accounts, loading: aLoading } = useAccounts(userId);
   const { data: fds,      loading: fLoading } = useFixedDeposits(userId);

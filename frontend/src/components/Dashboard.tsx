@@ -13,7 +13,6 @@
  *   Frontend → Node.js Gateway → FastAPI → PostgreSQL (window queries)
  */
 
-import { useState, useCallback } from "react";
 import { PnLCard }          from "./PnLCard";
 import { RevenueChart }     from "./RevenueChart";
 import { TransactionFeed }  from "./TransactionFeed";
@@ -30,11 +29,7 @@ const DEMO_USER_ID = "U001";
 // Sector allocation pie chart
 const SECTOR_COLORS = ["#6366f1","#06b6d4","#10b981","#f59e0b","#f43f5e","#8b5cf6"];
 
-interface DashboardProps {
-  refreshKey?: number;
-}
-
-export function Dashboard({ refreshKey = 0 }: DashboardProps) {
+export function Dashboard() {
   const { data: portfolio, loading: pLoading } = usePortfolioData(DEMO_USER_ID);
   const { data: revenue,   loading: rLoading } = useRevenueData();
   const { data: txns,      loading: tLoading } = useTransactions(DEMO_USER_ID);

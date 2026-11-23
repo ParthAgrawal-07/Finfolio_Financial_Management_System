@@ -1,14 +1,7 @@
--- FinFolio Database Init Script
--- This file is mounted into the PostgreSQL container and runs
--- automatically on first startup via docker-entrypoint-initdb.d/
--- Copy your full PROJECT_DDL.sql content here, then add INSERT statements.
+BEGIN;
 
--- ══════════════════════════════════════════════════════════════
--- NOTE: Replace the contents below with your PROJECT_DDL.sql
--- and your INSERT_Data_final.sql statements.
--- ══════════════════════════════════════════════════════════════
-
--- Example minimal schema (your full DDL goes here):
+-- FinFolio's PostgreSQL schema and synthetic coursework fixtures.
+-- Docker applies this file once when it creates a fresh database volume.
 CREATE TABLE "User" (
     User_ID VARCHAR(50) PRIMARY KEY,
     First_name VARCHAR(50) NOT NULL,
@@ -83,7 +76,7 @@ CREATE TABLE Fixed_Deposit (
     FOREIGN KEY (User_ID) REFERENCES "User"(User_ID) ON DELETE CASCADE
 );
 
--- BUG FIX: Quoted (reserved keyword), FD_ID nullable (some txns have no FD), added missing comma
+-- A regular account transaction can have no fixed deposit.
 CREATE TABLE "Transaction" (
     Transaction_ID VARCHAR(50) PRIMARY KEY,
     Account_ID VARCHAR(50) NOT NULL,
@@ -209,63 +202,60 @@ CREATE TABLE Company_Sector (
     FOREIGN KEY (Company_ID) REFERENCES Company(Company_ID) ON DELETE CASCADE
 );
 
-
--- ... (paste full DDL here) ...
-
--- Example seed data:
+-- Synthetic coursework fixtures
 INSERT INTO "User" (User_ID, First_name, Last_Name, Password, User_role) VALUES
-('U001', 'Rahul', 'Sharma', 'pass123', 'Client'),
-('U002', 'Priya', 'Desai', 'pass123', 'Client'),
-('U003', 'Vikram', 'Singh', 'pass123', 'Client'),
-('U004', 'Neha', 'Gupta', 'pass123', 'Client'),
-('U005', 'Rohan', 'Joshi', 'pass123', 'Client'),
-('U006', 'Kavita', 'Menon', 'pass123', 'Client'),
-('U007', 'Siddharth', 'Rao', 'pass123', 'Client'),
-('U008', 'Ananya', 'Verma', 'pass123', 'Client'),
-('U009', 'Aditya', 'Chopra', 'pass123', 'Client'),
-('U010', 'Meera', 'Reddy', 'pass123', 'Client'),
-('U011', 'Amit', 'Patel', 'admin01', 'Advisor'),
-('U012', 'Sneha', 'Iyer', 'admin02', 'Advisor'),
-('U013', 'Parth', 'Agrawal', 'admin03', 'Advisor'),
-('U014', 'Harsh', 'Gohil', 'admin04', 'Advisor'),
-('U015', 'Nisha', 'Kapoor', 'admin05', 'Advisor');
+('U001', 'Rahul', 'Sharma', 'DEMO_PLACEHOLDER', 'Client'),
+('U002', 'Priya', 'Desai', 'DEMO_PLACEHOLDER', 'Client'),
+('U003', 'Vikram', 'Singh', 'DEMO_PLACEHOLDER', 'Client'),
+('U004', 'Neha', 'Gupta', 'DEMO_PLACEHOLDER', 'Client'),
+('U005', 'Rohan', 'Joshi', 'DEMO_PLACEHOLDER', 'Client'),
+('U006', 'Kavita', 'Menon', 'DEMO_PLACEHOLDER', 'Client'),
+('U007', 'Siddharth', 'Rao', 'DEMO_PLACEHOLDER', 'Client'),
+('U008', 'Ananya', 'Verma', 'DEMO_PLACEHOLDER', 'Client'),
+('U009', 'Aditya', 'Chopra', 'DEMO_PLACEHOLDER', 'Client'),
+('U010', 'Meera', 'Reddy', 'DEMO_PLACEHOLDER', 'Client'),
+('U011', 'Amit', 'Patel', 'DEMO_PLACEHOLDER', 'Advisor'),
+('U012', 'Sneha', 'Iyer', 'DEMO_PLACEHOLDER', 'Advisor'),
+('U013', 'Demo', 'Advisor 13', 'DEMO_PLACEHOLDER', 'Advisor'),
+('U014', 'Demo', 'Advisor 14', 'DEMO_PLACEHOLDER', 'Advisor'),
+('U015', 'Nisha', 'Kapoor', 'DEMO_PLACEHOLDER', 'Advisor');
 
 INSERT INTO User_Email (User_ID, Email) VALUES
-('U001', 'rahul.s@email.com'),
-('U001', 'rahul.business@corp.com'),
-('U002', 'priya.d@email.com'),
-('U003', 'vikram.s@email.com'),
-('U004', 'neha.g@email.com'),
-('U004', 'neha.personal@email.com'),
-('U005', 'rohan.j@email.com'),
-('U006', 'kavita.m@email.com'),
-('U007', 'siddharth.r@email.com'),
-('U008', 'ananya.v@email.com'),
-('U009', 'aditya.c@email.com'),
-('U010', 'meera.r@email.com'),
-('U011', 'amit.advisor@finfolio.com'),
-('U012', 'sneha.advisor@finfolio.com'),
-('U013', 'parth.admin@finfolio.com'),
-('U014', 'harsh.admin@finfolio.com'),
-('U015', 'nisha.k@finfolio.com');
+('U001', 'user01@example.test'),
+('U001', 'user02@example.test'),
+('U002', 'user03@example.test'),
+('U003', 'user04@example.test'),
+('U004', 'user05@example.test'),
+('U004', 'user06@example.test'),
+('U005', 'user07@example.test'),
+('U006', 'user08@example.test'),
+('U007', 'user09@example.test'),
+('U008', 'user10@example.test'),
+('U009', 'user11@example.test'),
+('U010', 'user12@example.test'),
+('U011', 'user13@example.test'),
+('U012', 'user14@example.test'),
+('U013', 'user15@example.test'),
+('U014', 'user16@example.test'),
+('U015', 'user17@example.test');
 
 INSERT INTO User_Phone (User_ID, phone_number) VALUES
-('U001', '+91-9876543210'),
-('U002', '+91-9876543211'),
-('U003', '+91-9876543212'),
-('U003', '+91-9876543299'),
-('U004', '+91-9876543213'),
-('U005', '+91-9876543214'),
-('U006', '+91-9876543215'),
-('U007', '+91-9876543216'),
-('U008', '+91-9876543217'),
-('U009', '+91-9876543218'),
-('U010', '+91-9876543222'),
-('U011', '+91-9876543219'),
-('U012', '+91-9876543220'),
-('U013', '+91-9876543221'),
-('U014', '+91-9876543223'),
-('U015', '+91-9876543224');
+('U001', '+1-202-555-0100'),
+('U002', '+1-202-555-0101'),
+('U003', '+1-202-555-0102'),
+('U003', '+1-202-555-0103'),
+('U004', '+1-202-555-0104'),
+('U005', '+1-202-555-0105'),
+('U006', '+1-202-555-0106'),
+('U007', '+1-202-555-0107'),
+('U008', '+1-202-555-0108'),
+('U009', '+1-202-555-0109'),
+('U010', '+1-202-555-0110'),
+('U011', '+1-202-555-0111'),
+('U012', '+1-202-555-0112'),
+('U013', '+1-202-555-0113'),
+('U014', '+1-202-555-0114'),
+('U015', '+1-202-555-0115');
 
 INSERT INTO Company (Company_ID, company_name, street, city, zip) VALUES
 ('C001', 'Tata Consultancy Services', 'Banyan Park', 'Mumbai', '400060'),
@@ -579,6 +569,4 @@ INSERT INTO Reviews (Review_ID, Client_ID, Advisor_ID, Rating) VALUES
 ('REV14', 'U002', 'U014', 5),
 ('REV15', 'U005', 'U015', 4);
 
-
-
-
+COMMIT;

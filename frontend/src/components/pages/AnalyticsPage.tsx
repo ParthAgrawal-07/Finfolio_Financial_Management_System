@@ -47,7 +47,6 @@ export function AnalyticsPage() {
   const totalRevenue = revenue.reduce((s, r) => s + r.revenue, 0);
   const totalProfit  = revenue.reduce((s, r) => s + r.net_profit, 0);
   const avgMargin    = totalRevenue > 0 ? ((totalProfit / totalRevenue) * 100).toFixed(1) : "0";
-  const bestQuarter  = revenue.reduce((best, r) => r.revenue > (best?.revenue ?? 0) ? r : best, revenue[0]);
 
   return (
     <div className="space-y-6 animate-fade-in-up">

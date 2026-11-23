@@ -13,7 +13,7 @@
 import { useState, useMemo } from "react";
 import {
   ComposedChart, Area, Bar, XAxis, YAxis, CartesianGrid,
-  Tooltip, Legend, ResponsiveContainer, ReferenceLine,
+  Tooltip, Legend, ResponsiveContainer,
 } from "recharts";
 import { RevenueDataPoint, formatCurrency } from "../hooks/useMockData";
 import { BarChart3, TrendingUp } from "lucide-react";
