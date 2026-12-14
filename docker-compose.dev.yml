@@ -1,0 +1,31 @@
+# Development overrides: hot reload and local ports for debugging.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+#
+# Web app on http://localhost:5173 (Vite), API on :3001, analytics on :8000,
+# PostgreSQL on :5432. Ports bind to 127.0.0.1 so nothing is exposed to the LAN.
+
+services:
+  postgres:
+    ports: ["127.0.0.1:5432:5432"]
+
+  analytics:
+    command: ["uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    volumes: ["./analytics/app:/app/app"]
+    ports: ["127.0.0.1:8000:8000"]
+
+  backend:
+    build: { context: ./backend, target: dev }
+    environment:
+      NODE_ENV: development
+      LOG_LEVEL: debug
+      CORS_ORIGINS: http://localhost:5173
+    volumes: ["./backend/src:/app/src"]
+    ports: ["127.0.0.1:3001:3001"]
+
+  frontend:
+    build: { context: ./frontend, target: dev }
+    environment:
+      VITE_PROXY_TARGET: http://backend:3001
+    volumes: ["./frontend/src:/app/src"]
+    ports: ["127.0.0.1:5173:5173"]
