@@ -2,15 +2,19 @@
  * MarketsPage — Live market overview with price ticker, sector heatmap,
  * and stock screener table.
  */
-import { useMarketData } from "../../hooks/useMockData";
+import { useMarketData, formatCurrency, type MarketStock } from "../../hooks/useFinFolioData";
+import { formatCompactNumber, formatPercent } from "../../lib/format";
+import { ErrorNotice } from "../ErrorNotice";
 import { TrendingUp, TrendingDown, Activity } from "lucide-react";
 import { clsx } from "clsx";
 
 export function MarketsPage() {
-  const { data: stocks, loading } = useMarketData();
+  const { data: stocks, loading, error } = useMarketData();
 
-  const gainers  = [...stocks].sort((a, b) => b.change_pct - a.change_pct).slice(0, 3);
-  const losers   = [...stocks].sort((a, b) => a.change_pct - b.change_pct).slice(0, 3);
+  const moving   = stocks.filter((s): s is MarketStock & { change_pct: number } => s.change_pct !== null);
+  const gainers  = [...moving].sort((a, b) => b.change_pct - a.change_pct).filter(s => s.change_pct > 0).slice(0, 3);
+  const losers   = [...moving].sort((a, b) => a.change_pct - b.change_pct).filter(s => s.change_pct < 0).slice(0, 3);
+  const asOf     = stocks.find(s => s.trade_date)?.trade_date;
 
   return (
     <div className="space-y-6 animate-fade-in-up">
@@ -18,12 +22,16 @@ export function MarketsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-white tracking-tight">Market Overview</h1>
-          <p className="text-slate-400 text-sm mt-1">Real-time stock prices and market movers</p>
+          <p className="text-slate-400 text-sm mt-1">Latest close, day change and analyst consensus</p>
         </div>
-        <span className="px-2 py-0.5 rounded text-xs font-bold bg-accent-green/20 text-accent-green flex items-center gap-1">
-          <Activity size={12} /> MARKETS OPEN
-        </span>
+        {asOf && (
+          <span className="px-2 py-0.5 rounded text-xs font-bold bg-white/10 text-slate-300 flex items-center gap-1">
+            <Activity size={12} /> Close of {asOf}
+          </span>
+        )}
       </div>
+
+      <ErrorNotice error={error} />
 
       {/* ── Top Movers ────────────────────────────────── */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -44,8 +52,8 @@ export function MarketsPage() {
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="text-sm font-mono font-semibold text-white">${s.price.toFixed(2)}</p>
-                    <p className="text-xs font-mono text-accent-green">+{s.change_pct.toFixed(2)}%</p>
+                    <p className="text-sm font-mono font-semibold text-white">{formatCurrency(s.price)}</p>
+                    <p className="text-xs font-mono text-accent-green">{formatPercent(s.change_pct)}</p>
                   </div>
                 </div>
               ))
@@ -70,8 +78,8 @@ export function MarketsPage() {
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="text-sm font-mono font-semibold text-white">${s.price.toFixed(2)}</p>
-                    <p className="text-xs font-mono text-accent-red">{s.change_pct.toFixed(2)}%</p>
+                    <p className="text-sm font-mono font-semibold text-white">{formatCurrency(s.price)}</p>
+                    <p className="text-xs font-mono text-accent-red">{formatPercent(s.change_pct)}</p>
                   </div>
                 </div>
               ))
@@ -83,7 +91,7 @@ export function MarketsPage() {
       {/* ── Full Stock Table ───────────────────────────── */}
       <div className="glass-card p-6">
         <h2 className="text-white font-semibold text-base mb-1">Stock Screener</h2>
-        <p className="text-xs text-slate-400 mb-5">All tracked securities with live price data</p>
+        <p className="text-xs text-slate-400 mb-5">Every tracked security with its latest close and analyst view</p>
         {loading ? (
           <div className="space-y-3">{[...Array(8)].map((_,i) => <div key={i} className="skeleton h-12 w-full rounded-xl" />)}</div>
         ) : (
@@ -97,12 +105,12 @@ export function MarketsPage() {
                   <th className="py-3 px-4 text-right">Price</th>
                   <th className="py-3 px-4 text-right">Change</th>
                   <th className="py-3 px-4 text-right">Volume</th>
-                  <th className="py-3 px-4 text-right rounded-tr-lg">Mkt Cap</th>
+                  <th className="py-3 px-4 text-right rounded-tr-lg">Analysts</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
                 {stocks.map(s => {
-                  const isUp = s.change >= 0;
+                  const isUp = (s.change ?? 0) >= 0;
                   return (
                     <tr key={s.ticker} className="hover:bg-white/5 transition-colors">
                       <td className="py-3 px-4 whitespace-nowrap">
@@ -115,15 +123,21 @@ export function MarketsPage() {
                       </td>
                       <td className="py-3 px-4 text-sm text-slate-300 whitespace-nowrap">{s.name}</td>
                       <td className="py-3 px-4 whitespace-nowrap"><span className="badge-neutral">{s.sector}</span></td>
-                      <td className="py-3 px-4 text-right font-mono text-sm font-semibold text-white whitespace-nowrap">${s.price.toFixed(2)}</td>
+                      <td className="py-3 px-4 text-right font-mono text-sm font-semibold text-white whitespace-nowrap">{formatCurrency(s.price)}</td>
                       <td className="py-3 px-4 text-right whitespace-nowrap">
                         <div className={clsx("flex items-center justify-end gap-1 text-sm font-mono", isUp ? "text-accent-green" : "text-accent-red")}>
                           {isUp ? <TrendingUp size={12}/> : <TrendingDown size={12}/>}
-                          {isUp ? "+" : ""}{s.change.toFixed(2)} ({isUp ? "+" : ""}{s.change_pct.toFixed(2)}%)
+                          {s.change === null ? "—" : <>{isUp ? "+" : ""}{s.change.toFixed(2)} ({formatPercent(s.change_pct)})</>}
                         </div>
                       </td>
-                      <td className="py-3 px-4 text-right text-sm text-slate-400 whitespace-nowrap">{s.volume}</td>
-                      <td className="py-3 px-4 text-right text-sm font-mono text-brand-400 whitespace-nowrap">{s.market_cap}</td>
+                      <td className="py-3 px-4 text-right text-sm text-slate-400 whitespace-nowrap">{formatCompactNumber(s.volume)}</td>
+                      <td className="py-3 px-4 text-right text-sm whitespace-nowrap">
+                        {s.consensus_rating ? (
+                          <span title={`Average target ${formatCurrency(s.average_target_price)}`} className="text-brand-300">
+                            {s.consensus_rating} · <span className="font-mono">{formatCurrency(s.average_target_price, true)}</span>
+                          </span>
+                        ) : <span className="text-slate-600">—</span>}
+                      </td>
                     </tr>
                   );
                 })}

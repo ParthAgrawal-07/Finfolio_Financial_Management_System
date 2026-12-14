@@ -3,17 +3,18 @@
  * summary stats, and detailed table.
  */
 import { useState } from "react";
-import { useTransactions, formatCurrency } from "../../hooks/useMockData";
+import { useTransactions, formatCurrency } from "../../hooks/useFinFolioData";
 import { ArrowDownLeft, ArrowUpRight, Clock, Filter } from "lucide-react";
 import { clsx } from "clsx";
+import { ErrorNotice } from "../ErrorNotice";
 
 function formatTimestamp(ts: string): string {
   const date = new Date(ts);
-  return date.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  return date.toLocaleDateString("en-IN", { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
 export function TransactionsPage({ userId }: { userId: string }) {
-  const { data: txns, loading } = useTransactions(userId);
+  const { data: txns, loading, loadingMore, error, hasMore, loadMore } = useTransactions(userId);
   const [filter, setFilter] = useState<"All" | "Deposit" | "Withdrawal">("All");
   const [accountFilter, setAccountFilter] = useState("All");
 
@@ -32,8 +33,10 @@ export function TransactionsPage({ userId }: { userId: string }) {
       {/* ── Header ────────────────────────────────────── */}
       <div>
         <h1 className="text-2xl font-bold text-white tracking-tight">Transaction History</h1>
-        <p className="text-slate-400 text-sm mt-1">Complete log of all deposits and withdrawals</p>
+        <p className="text-slate-400 text-sm mt-1">Deposits and withdrawals, newest first. Totals cover the rows loaded below.</p>
       </div>
+
+      <ErrorNotice error={error} />
 
       {/* ── Summary KPIs ──────────────────────────────── */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -63,7 +66,7 @@ export function TransactionsPage({ userId }: { userId: string }) {
           <p className={clsx("text-2xl font-bold font-mono", netFlow >= 0 ? "text-accent-green" : "text-accent-red")}>
             {netFlow >= 0 ? "+" : ""}{formatCurrency(netFlow)}
           </p>
-          <p className="text-slate-400 text-sm mt-1">Net inflow this period</p>
+          <p className="text-slate-400 text-sm mt-1">Deposits minus withdrawals</p>
         </div>
       </div>
 
@@ -137,6 +140,13 @@ export function TransactionsPage({ userId }: { userId: string }) {
               </tbody>
             </table>
             {filtered.length === 0 && <p className="text-center text-slate-500 py-10">No transactions match your filter.</p>}
+            {hasMore && (
+              <div className="flex justify-center pt-5">
+                <button onClick={() => void loadMore()} disabled={loadingMore} className="btn-ghost text-sm disabled:opacity-50">
+                  {loadingMore ? "Loading…" : "Load older transactions"}
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>

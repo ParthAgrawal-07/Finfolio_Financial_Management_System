@@ -13,30 +13,28 @@
  *   Frontend → Node.js Gateway → FastAPI → PostgreSQL (window queries)
  */
 
+import { ErrorNotice }      from "./ErrorNotice";
 import { PnLCard }          from "./PnLCard";
 import { RevenueChart }     from "./RevenueChart";
 import { TransactionFeed }  from "./TransactionFeed";
 import { HoldingsTable }    from "./HoldingsTable";
-import { usePortfolioData, useRevenueData, useTransactions } from "../hooks/useMockData";
+import { usePortfolioData, useRevenueData, useTransactions } from "../hooks/useFinFolioData";
 import {
   PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend,
 } from "recharts";
-import { formatCurrency } from "../hooks/useMockData";
-
-// Demo user ID — would come from auth context in production
-const DEMO_USER_ID = "U001";
+import { formatCurrency } from "../hooks/useFinFolioData";
 
 // Sector allocation pie chart
 const SECTOR_COLORS = ["#6366f1","#06b6d4","#10b981","#f59e0b","#f43f5e","#8b5cf6"];
 
-export function Dashboard() {
-  const { data: portfolio, loading: pLoading } = usePortfolioData(DEMO_USER_ID);
-  const { data: revenue,   loading: rLoading } = useRevenueData();
-  const { data: txns,      loading: tLoading } = useTransactions(DEMO_USER_ID);
+export function Dashboard({ userId }: { userId: string }) {
+  const { data: portfolio, loading: pLoading, error: pError } = usePortfolioData(userId);
+  const { data: revenue,   loading: rLoading, error: rError } = useRevenueData();
+  const { data: txns,      loading: tLoading } = useTransactions(userId, 10);
 
   // Compute sector allocation from holdings
   const sectorData = portfolio?.holdings.reduce<Record<string, number>>((acc, h) => {
-    acc[h.sector] = (acc[h.sector] ?? 0) + h.market_value;
+    acc[h.sector] = (acc[h.sector] ?? 0) + (h.market_value ?? 0);
     return acc;
   }, {}) ?? {};
 
@@ -44,11 +42,15 @@ export function Dashboard() {
 
   return (
     <main className="hero-gradient min-h-screen">
+      <div className="mb-4 empty:hidden"><ErrorNotice error={pError ?? rError} /></div>
       {/* ── Section: KPI Cards ──────────────────────────────── */}
       <section aria-label="Key Performance Indicators" className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
         <PnLCard
           totalPnL={portfolio?.total_unrealised_pnl ?? 0}
           totalMarketValue={portfolio?.total_market_value ?? 0}
+          totalCostBasis={portfolio?.total_cost_basis ?? 0}
+          unpricedHoldings={portfolio?.unpriced_holdings ?? 0}
+          holdings={portfolio?.holdings ?? []}
           cached={portfolio?.cached ?? false}
           loading={pLoading}
         />

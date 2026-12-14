@@ -15,7 +15,9 @@ import {
   ComposedChart, Area, Bar, XAxis, YAxis, CartesianGrid,
   Tooltip, Legend, ResponsiveContainer,
 } from "recharts";
-import { RevenueDataPoint, formatCurrency } from "../hooks/useMockData";
+import type { RevenueDataPoint } from "../hooks/useFinFolioData";
+import { formatCrore } from "../lib/format";
+import { seriesColors, topByLatest } from "../lib/chart";
 import { BarChart3, TrendingUp } from "lucide-react";
 import { clsx } from "clsx";
 
@@ -24,34 +26,29 @@ interface RevenueChartProps {
   loading: boolean;
 }
 
-const COMPANY_COLORS: Record<string, string> = {
-  "Apple Inc.":      "#6366f1",
-  "Microsoft Corp.": "#06b6d4",
-  "Alphabet Inc.":   "#f59e0b",
-  "NVIDIA Corp.":    "#10b981",
-  "Amazon.com":      "#f43f5e",
-  "Tesla Inc.":      "#8b5cf6",
-};
 
 const CHART_MODES = ["Revenue Trend", "Running Total"] as const;
 type ChartMode = typeof CHART_MODES[number];
 
+interface TooltipEntry { dataKey: string; name: string; value: number; color: string }
+interface CustomTooltipProps { active?: boolean; payload?: TooltipEntry[]; label?: string }
+
 // Custom Tooltip
-function CustomTooltip({ active, payload, label }: any) {
+function CustomTooltip({ active, payload, label }: CustomTooltipProps) {
   if (!active || !payload?.length) return null;
   return (
     <div className="glass-card p-3 min-w-[200px] !border-white/15">
       <p className="text-slate-300 text-xs font-semibold mb-2">
-        Q ending {new Date(label).toLocaleDateString("en-US", { year:"numeric", month:"short" })}
+        Q ending {new Date(label ?? "").toLocaleDateString("en-IN", { year:"numeric", month:"short" })}
       </p>
-      {payload.map((p: any) => (
+      {payload.map((p) => (
         <div key={p.dataKey} className="flex items-center justify-between gap-4 text-xs py-0.5">
           <span className="flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: p.color }} />
             <span className="text-slate-300">{p.name}</span>
           </span>
           <span className="font-mono font-semibold" style={{ color: p.color }}>
-            {formatCurrency(p.value, true)}
+            {formatCrore(p.value, true)}
           </span>
         </div>
       ))}
@@ -63,13 +60,18 @@ export function RevenueChart({ data, loading }: RevenueChartProps) {
   const [mode, setMode] = useState<ChartMode>("Revenue Trend");
   const [selectedCompany, setSelectedCompany] = useState<string>("all");
 
-  const companies = useMemo(() => [...new Set(data.map((d) => d.company_name))], [data]);
+  // The five largest companies by latest revenue keep the chart readable; any one can be picked below.
+  const companies = useMemo(
+    () => topByLatest(data, (d) => d.company_name, (d) => d.quarter_end_date, (d) => d.revenue, 5),
+    [data],
+  );
+  const COMPANY_COLORS = useMemo(() => seriesColors(companies), [companies]);
   const quarters  = useMemo(() => [...new Set(data.map((d) => d.quarter_end_date))].sort(), [data]);
 
   // Pivot data by quarter for Recharts (one object per quarter, keyed by company)
   const chartData = useMemo(() => {
     return quarters.map((q) => {
-      const row: Record<string, any> = { quarter: q };
+      const row: Record<string, string | number> = { quarter: q };
       companies.forEach((co) => {
         const point = data.find((d) => d.quarter_end_date === q && d.company_name === co);
         if (point) {
@@ -103,7 +105,7 @@ export function RevenueChart({ data, loading }: RevenueChartProps) {
             <h2 className="text-white font-semibold text-base">Corporate Revenue Analytics</h2>
             <p className="text-slate-400 text-xs flex items-center gap-1">
               <TrendingUp size={11} />
-              Powered by FastAPI window functions (SUM OVER, LAG OVER)
+              Top 5 by revenue · ₹ crore · SUM() OVER and LAG() OVER in PostgreSQL
             </p>
           </div>
         </div>
@@ -180,14 +182,14 @@ export function RevenueChart({ data, loading }: RevenueChartProps) {
           <XAxis
             dataKey="quarter"
             tickFormatter={(v) =>
-              new Date(v).toLocaleDateString("en-US", { month:"short", year:"2-digit" })
+              new Date(v).toLocaleDateString("en-IN", { month:"short", year:"2-digit" })
             }
             tick={{ fill: "#64748b", fontSize: 11 }}
             axisLine={{ stroke: "rgba(255,255,255,0.1)" }}
             tickLine={false}
           />
           <YAxis
-            tickFormatter={(v) => formatCurrency(v, true)}
+            tickFormatter={(v: number) => formatCrore(v, true)}
             tick={{ fill: "#64748b", fontSize: 11 }}
             axisLine={false}
             tickLine={false}

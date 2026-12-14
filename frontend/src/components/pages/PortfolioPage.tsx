@@ -3,8 +3,9 @@
  * and the complete holdings table.
  */
 import { PnLCard } from "../PnLCard";
+import { ErrorNotice } from "../ErrorNotice";
 import { HoldingsTable } from "../HoldingsTable";
-import { usePortfolioData, formatCurrency } from "../../hooks/useMockData";
+import { usePortfolioData, formatCurrency } from "../../hooks/useFinFolioData";
 import {
   PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend,
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
@@ -21,33 +22,39 @@ const TOOLTIP_STYLE = {
 };
 
 export function PortfolioPage({ userId }: { userId: string }) {
-  const { data: portfolio, loading } = usePortfolioData(userId);
+  const { data: portfolio, loading, error } = usePortfolioData(userId);
 
   const holdings = portfolio?.holdings ?? [];
 
   const sectorMap = holdings.reduce<Record<string, number>>((acc, h) => {
-    acc[h.sector] = (acc[h.sector] ?? 0) + h.market_value;
+    acc[h.sector] = (acc[h.sector] ?? 0) + (h.market_value ?? 0);
     return acc;
   }, {});
   const pieData = Object.entries(sectorMap).map(([name, value]) => ({ name, value }));
 
   const barData = holdings
+    .filter(h => h.unrealised_pnl !== null)
     .slice(0, 8)
-    .map(h => ({ name: h.ticker_symbol, pnl: h.unrealised_pnl, fill: h.unrealised_pnl >= 0 ? "#10b981" : "#f43f5e" }));
+    .map(h => ({ name: h.ticker_symbol, pnl: h.unrealised_pnl ?? 0, fill: (h.unrealised_pnl ?? 0) >= 0 ? "#10b981" : "#f43f5e" }));
 
   return (
     <div className="space-y-6 animate-fade-in-up">
       {/* ── Page Header ─────────────────────────────────── */}
       <div>
         <h1 className="text-2xl font-bold text-white tracking-tight">Portfolio Overview</h1>
-        <p className="text-slate-400 text-sm mt-1">Your complete position breakdown and sector distribution</p>
+        <p className="text-slate-400 text-sm mt-1">Positions valued at the latest close, with sector mix and P&L</p>
       </div>
+
+      <ErrorNotice error={error} />
 
       {/* ── KPI Cards ────────────────────────────────────── */}
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <PnLCard
           totalPnL={portfolio?.total_unrealised_pnl ?? 0}
           totalMarketValue={portfolio?.total_market_value ?? 0}
+          totalCostBasis={portfolio?.total_cost_basis ?? 0}
+          unpricedHoldings={portfolio?.unpriced_holdings ?? 0}
+          holdings={portfolio?.holdings ?? []}
           cached={portfolio?.cached ?? false}
           loading={loading}
         />
@@ -81,7 +88,7 @@ export function PortfolioPage({ userId }: { userId: string }) {
               <BarChart data={barData} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
                 <XAxis dataKey="name" tick={{ fill: "#94a3b8", fontSize: 11 }} />
-                <YAxis tick={{ fill: "#94a3b8", fontSize: 11 }} tickFormatter={(v) => `$${(v/1000).toFixed(0)}K`} />
+                <YAxis tick={{ fill: "#94a3b8", fontSize: 11 }} tickFormatter={(v: number) => formatCurrency(v, true)} />
                 <Tooltip formatter={(v: number) => [formatCurrency(v), "P&L"]} contentStyle={TOOLTIP_STYLE} />
                 <Bar dataKey="pnl" radius={[4,4,0,0]}>
                   {barData.map((entry, idx) => <Cell key={idx} fill={entry.fill} opacity={0.85} />)}

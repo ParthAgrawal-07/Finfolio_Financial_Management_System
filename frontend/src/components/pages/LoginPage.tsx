@@ -3,42 +3,41 @@
  */
 import { useState } from "react";
 import { TrendingUp, Eye, EyeOff, Lock, Mail, AlertCircle } from "lucide-react";
+import { ApiError } from "../../api/client";
+import { useAuth } from "../../auth/AuthContext";
 
-interface LoginPageProps {
-  onLogin: (user: { name: string; email: string }) => void;
-}
-
+// Seeded demo users (see db/seed). Every demo account uses the password "demo123".
 const DEMO_USERS = [
-  { name: "John Doe",    email: "john@finfolio.com",  password: "demo123", initials: "JD" },
-  { name: "Rahul Mehta", email: "rahul@finfolio.com", password: "demo123", initials: "RM" },
-  { name: "Ananya Singh",email: "ananya@finfolio.com",password: "demo123", initials: "AS" },
+  { name: "Rahul Sharma", email: "rahul.sharma@finfolio.example", role: "Client",  initials: "RS" },
+  { name: "Priya Desai",  email: "priya.desai@finfolio.example",  role: "Client",  initials: "PD" },
+  { name: "Amit Patel",   email: "amit.patel@finfolio.example",   role: "Advisor", initials: "AP" },
 ];
+const DEMO_PASSWORD = "demo123";
 
-export function LoginPage({ onLogin }: LoginPageProps) {
+export function LoginPage() {
+  const { login } = useAuth();
   const [email, setEmail]           = useState("");
   const [password, setPassword]     = useState("");
   const [showPwd, setShowPwd]       = useState(false);
   const [error, setError]           = useState("");
   const [loading, setLoading]       = useState(false);
 
-  function handleLogin(e: React.FormEvent) {
+  async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
     setError("");
     setLoading(true);
-    setTimeout(() => {
-      const user = DEMO_USERS.find(u => u.email === email && u.password === password);
-      if (user) {
-        onLogin({ name: user.name, email: user.email });
-      } else {
-        setError("Invalid credentials. Use a demo account below.");
-      }
+    try {
+      await login(email, password);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Sign-in failed. Please try again.");
+    } finally {
       setLoading(false);
-    }, 900);
+    }
   }
 
-  function quickLogin(u: typeof DEMO_USERS[0]) {
+  function quickLogin(u: typeof DEMO_USERS[number]) {
     setEmail(u.email);
-    setPassword(u.password);
+    setPassword(DEMO_PASSWORD);
     setError("");
   }
 
@@ -75,7 +74,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
                   type="email"
                   value={email}
                   onChange={e => setEmail(e.target.value)}
-                  placeholder="you@finfolio.com"
+                  placeholder="you@finfolio.example"
                   required
                   className="w-full bg-surface-800 border border-white/10 text-white placeholder-slate-500 text-sm rounded-xl pl-10 pr-4 py-3 focus:outline-none focus:border-brand-500/60 focus:bg-surface-800/80 transition-all"
                 />
@@ -136,20 +135,21 @@ export function LoginPage({ onLogin }: LoginPageProps) {
           {/* Demo user chips */}
           <div className="grid grid-cols-3 gap-2">
             {DEMO_USERS.map(u => (
-              <button key={u.email} onClick={() => quickLogin(u)}
+              <button key={u.email} type="button" onClick={() => quickLogin(u)}
                 className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/8 hover:border-brand-500/30 transition-all group">
                 <div className="w-8 h-8 rounded-full bg-gradient-brand flex items-center justify-center text-xs font-bold text-white">
                   {u.initials}
                 </div>
                 <span className="text-[11px] text-slate-400 group-hover:text-white transition-colors text-center leading-tight">{u.name.split(" ")[0]}</span>
+                <span className="text-[10px] text-slate-600">{u.role}</span>
               </button>
             ))}
           </div>
-          <p className="text-center text-xs text-slate-600 mt-3">Password for all demo accounts: <span className="text-slate-400 font-mono">demo123</span></p>
+          <p className="text-center text-xs text-slate-600 mt-3">Password for all demo accounts: <span className="text-slate-400 font-mono">{DEMO_PASSWORD}</span></p>
         </div>
 
         <p className="text-center text-xs text-slate-600 mt-6">
-          © 2026 FinFolio Wealth Management · All rights reserved
+          Demo data only · no real accounts or money
         </p>
       </div>
     </div>

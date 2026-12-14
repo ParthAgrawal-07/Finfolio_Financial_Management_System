@@ -4,7 +4,7 @@
  */
 
 import { ArrowDownLeft, ArrowUpRight, Clock } from "lucide-react";
-import { Transaction, formatCurrency } from "../hooks/useMockData";
+import { Transaction, formatCurrency } from "../hooks/useFinFolioData";
 import { clsx } from "clsx";
 
 interface TransactionFeedProps {
@@ -17,9 +17,9 @@ function formatTimestamp(ts: string): string {
   const now = new Date();
   const diffMs = now.getTime() - date.getTime();
   const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-  if (diffDays === 0) return "Today, " + date.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+  if (diffDays === 0) return "Today, " + date.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
   if (diffDays === 1) return "Yesterday";
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return date.toLocaleDateString("en-IN", { month: "short", day: "numeric" });
 }
 
 export function TransactionFeed({ transactions, loading }: TransactionFeedProps) {

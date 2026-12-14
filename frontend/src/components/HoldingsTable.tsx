@@ -5,7 +5,8 @@
 
 import { useState } from "react";
 import { ChevronUp, ChevronDown, ChevronsUpDown } from "lucide-react";
-import { Holding, formatCurrency } from "../hooks/useMockData";
+import { Holding, formatCurrency } from "../hooks/useFinFolioData";
+import { formatPercent } from "../lib/format";
 import { clsx } from "clsx";
 
 interface HoldingsTableProps {
@@ -17,11 +18,15 @@ type SortKey = keyof Holding;
 type SortDir = "asc" | "desc";
 
 const SECTOR_COLORS: Record<string, string> = {
-  "Technology":     "bg-brand-500/20 text-brand-300",
-  "Financials":     "bg-accent-cyan/20 text-accent-cyan",
-  "Consumer Disc.": "bg-accent-amber/20 text-accent-amber",
-  "Healthcare":     "bg-accent-green/20 text-accent-green",
-  "Energy":         "bg-orange-500/20 text-orange-400",
+  "IT":           "bg-brand-500/20 text-brand-300",
+  "Banking":            "bg-accent-cyan/20 text-accent-cyan",
+  "Financial Services": "bg-accent-cyan/20 text-accent-cyan",
+  "FMCG":               "bg-accent-amber/20 text-accent-amber",
+  "Consumer Goods":     "bg-accent-amber/20 text-accent-amber",
+  "Pharmaceuticals":    "bg-accent-green/20 text-accent-green",
+  "Energy":             "bg-orange-500/20 text-orange-400",
+  "Automotive":         "bg-pink-500/20 text-pink-300",
+  "Telecom":            "bg-violet-500/20 text-violet-300",
 };
 
 export function HoldingsTable({ holdings, loading }: HoldingsTableProps) {
@@ -33,10 +38,14 @@ export function HoldingsTable({ holdings, loading }: HoldingsTableProps) {
     else { setSortKey(key); setSortDir("desc"); }
   };
 
+  // Text columns sort alphabetically; unpriced (null) values always sink to the bottom.
   const sorted = [...holdings].sort((a, b) => {
-    const av = a[sortKey] as number;
-    const bv = b[sortKey] as number;
-    return sortDir === "asc" ? av - bv : bv - av;
+    const av = a[sortKey];
+    const bv = b[sortKey];
+    if (av === null) return 1;
+    if (bv === null) return -1;
+    const cmp = typeof av === "string" && typeof bv === "string" ? av.localeCompare(bv) : Number(av) - Number(bv);
+    return sortDir === "asc" ? cmp : -cmp;
   });
 
   function SortIcon({ col }: { col: SortKey }) {
@@ -78,7 +87,7 @@ export function HoldingsTable({ holdings, loading }: HoldingsTableProps) {
         <h2 className="text-white font-semibold text-base">Portfolio Holdings</h2>
         <div className="flex items-center gap-2">
           <span className="text-slate-400 text-xs">{holdings.length} positions</span>
-          <span className="badge-neutral">Cached 60s</span>
+
         </div>
       </div>
 
@@ -102,10 +111,11 @@ export function HoldingsTable({ holdings, loading }: HoldingsTableProps) {
           </thead>
           <tbody>
             {sorted.map((h, i) => {
-              const isUp = h.unrealised_pnl >= 0;
+              const isUp = (h.unrealised_pnl ?? 0) >= 0;
+              const priced = h.current_price !== null;
               return (
                 <tr
-                  key={h.security_id}
+                  key={`${h.portfolio_name}-${h.security_id}`}
                   id={`holding-row-${h.ticker_symbol}`}
                   style={{ animationDelay: `${i * 30}ms` }}
                 >
@@ -143,14 +153,16 @@ export function HoldingsTable({ holdings, loading }: HoldingsTableProps) {
 
                   {/* Unrealized PnL */}
                   <td className={clsx("text-right font-mono font-semibold", isUp ? "text-accent-green" : "text-accent-red")}>
-                    {isUp ? "+" : ""}{formatCurrency(h.unrealised_pnl)}
+                    {priced && isUp ? "+" : ""}{formatCurrency(h.unrealised_pnl)}
                   </td>
 
                   {/* Return % */}
                   <td className="text-right">
-                    <span className={isUp ? "badge-positive" : "badge-negative"}>
-                      {isUp ? "+" : ""}{h.pnl_percentage.toFixed(2)}%
-                    </span>
+                    {priced ? (
+                      <span className={isUp ? "badge-positive" : "badge-negative"}>{formatPercent(h.pnl_percentage)}</span>
+                    ) : (
+                      <span className="badge-neutral" title="No market price yet">No quote</span>
+                    )}
                   </td>
                 </tr>
               );

@@ -5,8 +5,8 @@
 import { useState } from "react";
 import {
   LayoutDashboard, TrendingUp, ArrowLeftRight,
-  BarChart3, Briefcase, Settings, LogOut,
-  ChevronRight, Wallet,
+  BarChart3, Briefcase, LogOut,
+  ChevronRight, Wallet, Users,
 } from "lucide-react";
 import { clsx } from "clsx";
 
@@ -20,23 +20,26 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { icon: <LayoutDashboard size={18} />, label: "Dashboard",    id: "dashboard" },
   { icon: <Briefcase       size={18} />, label: "Portfolio",    id: "portfolio" },
-  { icon: <TrendingUp      size={18} />, label: "Analytics",    id: "analytics", badge: "LIVE" },
+  { icon: <TrendingUp      size={18} />, label: "Analytics",    id: "analytics" },
   { icon: <ArrowLeftRight  size={18} />, label: "Transactions", id: "transactions" },
   { icon: <BarChart3       size={18} />, label: "Markets",      id: "markets" },
   { icon: <Wallet          size={18} />, label: "Accounts",     id: "accounts" },
 ];
 
+const ADVISOR_ITEM: NavItem = { icon: <Users size={18} />, label: "Clients", id: "clients", badge: "ADVISOR" };
+
 interface SidebarProps {
   activeItem?: string;
   onNavigate?: (id: string) => void;
-  user?: { name: string; email: string } | null;
+  user: { name: string; email: string; role: "Client" | "Advisor" };
   onLogout?: () => void;
 }
 
 export function Sidebar({ activeItem = "dashboard", onNavigate, user, onLogout }: SidebarProps) {
   const [hovered, setHovered] = useState<string | null>(null);
 
-  const initials = user ? user.name.split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2) : "JD";
+  const initials = user.name.split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2);
+  const items = user.role === "Advisor" ? [ADVISOR_ITEM, ...NAV_ITEMS] : NAV_ITEMS;
 
   return (
     <aside
@@ -60,7 +63,7 @@ export function Sidebar({ activeItem = "dashboard", onNavigate, user, onLogout }
 
         {/* Navigation */}
         <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-          {NAV_ITEMS.map((item) => (
+          {items.map((item) => (
             <button
               key={item.id}
               id={`nav-${item.id}`}
@@ -89,10 +92,6 @@ export function Sidebar({ activeItem = "dashboard", onNavigate, user, onLogout }
 
         {/* User Profile Footer */}
         <div className="border-t border-white/8 p-4 space-y-2">
-          <button className="nav-item w-full">
-            <Settings size={16} className="text-slate-400" />
-            <span>Settings</span>
-          </button>
           <button
             id="logout-btn"
             onClick={onLogout}
@@ -107,8 +106,8 @@ export function Sidebar({ activeItem = "dashboard", onNavigate, user, onLogout }
               {initials}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-white truncate">{user?.name ?? "Guest"}</p>
-              <p className="text-xs text-slate-400 truncate">{user?.email ?? "demo@finfolio.com"}</p>
+              <p className="text-sm font-medium text-white truncate">{user.name}</p>
+              <p className="text-xs text-slate-400 truncate">{user.role} · {user.email}</p>
             </div>
             <div className="w-2 h-2 rounded-full bg-accent-green flex-shrink-0" />
           </div>

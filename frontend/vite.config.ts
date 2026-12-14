@@ -1,21 +1,20 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-// https://vitejs.dev/config/
+// In development Vite proxies /api to the gateway, so the browser talks to one
+// origin and no CORS setup is needed. The analytics service is never exposed:
+// the gateway forwards /api/v1/analytics/* after checking the caller.
 export default defineConfig({
   plugins: [react()],
+  build: {
+    rollupOptions: { output: { manualChunks: { charts: ["recharts"], react: ["react", "react-dom"] } } },
+  },
   server: {
     host: "0.0.0.0",
     port: 5173,
     proxy: {
-      // Forward /api/* calls to Node.js backend
       "/api": {
-        target: process.env.VITE_API_URL ?? "http://backend:3001",
-        changeOrigin: true,
-      },
-      // Forward /analytics/* calls to FastAPI microservice
-      "/analytics": {
-        target: process.env.VITE_ANALYTICS_URL ?? "http://analytics:8000",
+        target: process.env.VITE_PROXY_TARGET ?? "http://localhost:3001",
         changeOrigin: true,
       },
     },
