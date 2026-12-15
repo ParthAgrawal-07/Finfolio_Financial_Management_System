@@ -224,10 +224,6 @@ GitHub Actions runs all of this on every push and pull request, and also builds 
 └── .github/workflows/ci.yml  CI pipeline
 ```
 
-## Screenshots
-
-Screenshots aren't included yet. Run the quick start above to see the dashboard, or add images under `docs/images/` and link them here.
-
 ## Roadmap
 
 - Derive holdings from trade executions so positions and trades can't drift apart
